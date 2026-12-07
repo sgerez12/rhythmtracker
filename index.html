@@ -559,4 +559,505 @@
       const lvl = RHYTHM_LEVELS[djState.levelIdx];
       let mismatchCount = 0;
 
-      for (let t = 0; 
+      for (let t = 0; t < lvl.tracks.length; t++) {
+        for (let b = 0; b < 16; b++) {
+          if (djState.userGrid[t][b] !== lvl.tracks[t].target[b]) {
+            mismatchCount++;
+          }
+        }
+      }
+
+      if (mismatchCount === 0) {
+        recordLevelStar(djState.levelIdx + 1);
+        if (djState.levelIdx < RHYTHM_LEVELS.length - 1) {
+          playTone("star");
+          djState.feedback = {
+            ok: true,
+            text: "⭐ Perfect 16-Beat Loop! Firewall Unlocked & Star Earned! Loading next synth track..."
+          };
+          renderRhythmStudio();
+          setTimeout(() => initRhythmLevel(djState.levelIdx + 1), 1750);
+        } else {
+          playTone("star");
+          djState.done = true;
+          persistAttempt();
+          submitResultToGoogleForm();
+          renderRhythmStudio();
+        }
+      } else {
+        djState.lives = Math.max(0, djState.lives - 1);
+        persistAttempt();
+
+        if (djState.lives <= 0) {
+          playTone("gameover");
+          djState.gameOver = true;
+          persistAttempt();
+          submitResultToGoogleForm();
+          renderRhythmStudio();
+        } else {
+          playTone("bonk");
+          djState.feedback = {
+            ok: false,
+            text: `❌ Beat Mismatch (${mismatchCount} ${mismatchCount === 1 ? "pad" : "pads"} off)! (-1 ❤️ | ${djState.lives} ${djState.lives === 1 ? "life" : "lives"} left — Compare all 16 beats and retry!)`
+          };
+          renderRhythmStudio();
+        }
+      }
+    }
+
+    function renderTopBar(showRulesBtn = false) {
+      const starIcons = [1, 2, 3].map(n =>
+        `<span class="text-xl md:text-2xl ${n <= djState.starsEarned ? 'opacity-100 scale-110' : 'opacity-25 grayscale'} transition">⭐</span>`
+      ).join("");
+
+      const heartIcons = [1, 2, 3].map(n =>
+        `<span class="text-xl md:text-2xl transition">${n <= djState.lives ? '❤️' : '🖤'}</span>`
+      ).join("");
+
+      const rulesButton = showRulesBtn
+        ? `<button type="button" tabindex="-1" onclick="openGuideModal()" class="text-xs font-extrabold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1 rounded-lg border border-emerald-300">❓ Rules</button>`
+        : "";
+
+      return `
+        <div class="bg-white rounded-2xl shadow-sm px-3 md:px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-emerald-200">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
+              ${session.className}
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-0.5 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl" title="Lives Remaining">
+              ${heartIcons}
+            </div>
+            <div class="flex items-center gap-0.5 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl" title="Stars Earned">
+              ${starIcons}
+            </div>
+            ${rulesButton}
+            <button type="button" tabindex="-1" onclick="switchClass()" class="text-xs font-bold text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg border border-slate-200">
+              Exit
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVisualGuide() {
+      document.getElementById("app").innerHTML = `
+        ${renderTopBar(false)}
+        <div class="bg-white rounded-3xl shadow-xl p-5 md:p-7 border-4 border-emerald-500">
+          <div class="text-center mb-5">
+            <span class="inline-block bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full mb-1">
+              How To Play • 6th Grade 16-Beat Binary & Hex Loops
+            </span>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-800">🎧 ${STATION_TITLE}</h1>
+            <p class="text-slate-600 text-sm md:text-base font-medium mt-1">
+              Program a <strong>16-Beat (2-Bar) Sequencer</strong> using Binary <code class="bg-slate-100 px-1.5 py-0.5 rounded font-black text-emerald-700">1 / 0</code> and <strong>Hexadecimal Nibbles</strong>!
+            </p>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-3 mb-4 text-center">
+            <div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4">
+              <div class="text-3xl mb-1">1️⃣ 0️⃣ 🥁</div>
+              <div class="text-sm font-black text-emerald-950">1. Code 16-Beat Loops</div>
+              <p class="text-xs font-bold text-slate-600 mt-1">Tap pads across Bar 1 (B1–B8) and Bar 2 (B9–B16) to turn beats <strong>ON (1)</strong> or <strong>OFF (0)</strong>.</p>
+            </div>
+            <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4">
+              <div class="text-3xl mb-1">🔢 ➡️ 1010</div>
+              <div class="text-sm font-black text-amber-950">2. Decode Hex in Level 3</div>
+              <p class="text-xs font-bold text-slate-600 mt-1">In the Boss Loop, each 4-beat group is shown as a <strong>Hex digit (0–F)</strong>—use the built-in Hex table to decode it!</p>
+            </div>
+            <div class="bg-sky-50 border-2 border-sky-400 rounded-2xl p-4">
+              <div class="text-3xl mb-1">🎧 ⭐ ❤️</div>
+              <div class="text-sm font-black text-sky-950">3. Preview &amp; Unlock</div>
+              <p class="text-xs font-bold text-slate-600 mt-1">Use <strong>HEAR TARGET</strong> and <strong>PLAY MY BEAT</strong> to compare mixes before pressing <strong>UNLOCK BEAT</strong>!</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="beginFromGuide()"
+            class="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 transition text-slate-950 font-black text-xl md:text-2xl py-4 rounded-2xl shadow-lg border-b-4 border-amber-600">
+            LAUNCH PRO STUDIO! 🎧
+          </button>
+        </div>
+      `;
+    }
+
+    function renderLoginScreen() {
+      document.getElementById("app").innerHTML = `
+        <div class="min-h-[85vh] flex items-center justify-center">
+          <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-7 border-4 border-amber-400">
+            <div class="text-center mb-6">
+              <div class="inline-block bg-emerald-100 text-emerald-800 font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+                6th Grade A & B • Station 3
+              </div>
+              <div class="text-6xl mb-2">🎧</div>
+              <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800">${STATION_TITLE}</h1>
+              <p class="text-slate-600 text-sm font-medium mt-1">Code 16-beat binary &amp; hexadecimal synth loops to earn up to <strong>3 Stars ⭐</strong> with <strong>3 ❤️ Lives</strong>!</p>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+              <div>
+                <label class="block text-center text-sm font-bold text-slate-700 mb-2">
+                  Enter Your Class Code (6a6a or 6b6b)
+                </label>
+                <input id="classCodeInput" type="text" placeholder="6a6a" required
+                  class="w-full text-center text-3xl font-extrabold tracking-widest uppercase px-4 py-4 rounded-2xl border-2 border-slate-300 focus:border-amber-500 focus:outline-none" />
+              </div>
+
+              <div id="loginError" class="hidden bg-rose-100 text-rose-700 font-bold text-sm p-3 rounded-xl text-center"></div>
+
+              <button id="loginBtn" type="submit"
+                class="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 transition text-slate-900 font-extrabold text-xl py-4 rounded-2xl shadow-md">
+                Next: How to Play! ➡️
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("loginForm").onsubmit = (e) => {
+        e.preventDefault();
+        playTone("tap");
+        const code = document.getElementById("classCodeInput").value.trim().toLowerCase();
+        const errBox = document.getElementById("loginError");
+
+        if (!code) return;
+        const matchedClass = CLASS_DIRECTORY[code];
+        if (!matchedClass) {
+          playTone("bonk");
+          errBox.textContent = "Access denied! Only 6th Grade A (6a6a) and 6th Grade B (6b6b) can play.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        const localSaved = loadClassAttempt(code);
+        if (localSaved && (localSaved.done || localSaved.gameOver)) {
+          playTone("bonk");
+          errBox.textContent = "You already finished Station 3! Your score has already been recorded.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        formSubmitted = false;
+        const runToken = (localSaved && localSaved.sessionToken)
+          ? localSaved.sessionToken
+          : generateRunToken();
+
+        session = {
+          ...matchedClass,
+          sessionToken: runToken
+        };
+        try {
+          localStorage.setItem("csweek_g6_session", JSON.stringify(session));
+        } catch (err) {}
+
+        if (localSaved) {
+          djState.levelIdx = localSaved.levelIdx;
+          djState.lives = localSaved.lives;
+          djState.starsEarned = localSaved.starsEarned;
+          djState.done = localSaved.done;
+          djState.gameOver = localSaved.gameOver;
+          djState.showingGuide = false;
+          renderApp();
+        } else {
+          djState.levelIdx = 0;
+          djState.lives = 3;
+          djState.starsEarned = 0;
+          djState.done = false;
+          djState.gameOver = false;
+          djState.showingGuide = true;
+          persistAttempt();
+          renderVisualGuide();
+        }
+      };
+    }
+
+    function renderRhythmStudio() {
+      const app = document.getElementById("app");
+
+      if (djState.gameOver) {
+        app.innerHTML = renderTopBar(false) + `
+          <div class="bg-white rounded-3xl shadow-xl p-8 text-center border-4 border-rose-400 mt-4">
+            <div class="text-6xl mb-3">📱</div>
+            <h2 class="text-3xl font-extrabold text-slate-800">Station 3 Attempt Finished!</h2>
+            <p class="text-slate-600 font-medium mt-2">
+              You earned <strong>${djState.starsEarned} ${djState.starsEarned === 1 ? "star" : "stars"}</strong> for <span class="text-emerald-700 font-bold">${session.className}</span>.
+            </p>
+            <div class="text-4xl my-5 tracking-widest">${"⭐".repeat(djState.starsEarned) || "🎧"}</div>
+            <div class="bg-amber-100 text-amber-950 font-extrabold p-5 rounded-2xl border-2 border-amber-400 text-base md:text-lg">
+              Your earned stars have been sent! Great job completing CS Week!
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (djState.done) {
+        app.innerHTML = renderTopBar(false) + `
+          <div class="bg-white rounded-3xl shadow-xl p-8 text-center border-4 border-amber-400 mt-4">
+            <div class="text-6xl mb-3 animate-bounce">🏆</div>
+            <h2 class="text-3xl font-extrabold text-slate-800">Station 3 Complete!</h2>
+            <p class="text-slate-600 font-medium mt-2">
+              You decoded all 16-beat &amp; hexadecimal synth loops and earned <strong>3 stars</strong> for <span class="text-emerald-700 font-bold">${session.className}</span>!
+            </p>
+            <div class="text-4xl my-5 tracking-widest">⭐⭐⭐</div>
+            <div class="bg-emerald-100 text-emerald-950 font-extrabold p-5 rounded-2xl border-2 border-emerald-400 text-base md:text-lg">
+              All 3 stars have been sent! Great job completing CS Week!
+            </div>
+          </div>`;
+        return;
+      }
+
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+
+      const COLOR_STYLES = {
+        emerald: {
+          active: "bg-emerald-400 border-emerald-200 text-slate-950 shadow-emerald-500/40",
+          badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+        },
+        amber: {
+          active: "bg-amber-400 border-amber-200 text-slate-950 shadow-amber-500/40",
+          badge: "bg-amber-500/20 text-amber-300 border-amber-500/40"
+        },
+        sky: {
+          active: "bg-sky-400 border-sky-200 text-slate-950 shadow-sky-500/40",
+          badge: "bg-sky-500/20 text-sky-300 border-sky-500/40"
+        },
+        purple: {
+          active: "bg-purple-400 border-purple-200 text-slate-950 shadow-purple-500/40",
+          badge: "bg-purple-500/20 text-purple-300 border-purple-500/40"
+        }
+      };
+
+      const blueprintRowsHTML = lvl.tracks.map(tr => {
+        const cStyle = COLOR_STYLES[tr.color];
+
+        if (lvl.hexMode) {
+          const nibbles = [0, 4, 8, 12].map(start => {
+            const hexChar = nibbleToHex(tr.target.slice(start, start + 4));
+            const isGroupPlaying = djState.isPlaying && djState.playMode === "TARGET" && djState.currentBeat >= start && djState.currentBeat < start + 4;
+            return `
+              <span class="px-3 py-1 rounded-lg font-mono font-black text-xs md:text-sm border ${cStyle.badge} ${isGroupPlaying ? "ring-2 ring-white scale-105" : ""}">
+                B${start + 1}–${start + 4}: <strong class="text-white text-sm md:text-base">${hexChar}</strong>
+              </span>`;
+          }).join("");
+
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-200 w-24 shrink-0">
+                <span>${tr.icon}</span>
+                <span>${tr.name}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${nibbles}
+              </div>
+            </div>
+          `;
+        }
+
+        const cells = tr.target.map((bit, bIdx) => {
+          const isPlayhead = djState.isPlaying && djState.playMode === "TARGET" && djState.currentBeat === bIdx;
+          const barGap = bIdx === 8 ? "ml-1.5" : "";
+          return `<span class="w-5 h-6 md:w-6 md:h-7 rounded font-mono font-black text-[11px] flex items-center justify-center border ${barGap} ${
+            bit === 1 ? `${cStyle.active}` : "bg-slate-800/80 border-slate-700 text-slate-500"
+          } ${isPlayhead ? "ring-2 ring-white scale-105" : ""}">${bit}</span>`;
+        }).join("");
+
+        return `
+          <div class="flex items-center justify-between gap-2 py-1 overflow-x-auto">
+            <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-200 w-20 shrink-0">
+              <span>${tr.icon}</span>
+              <span class="truncate">${tr.name}</span>
+            </div>
+            <div class="flex items-center gap-0.5 md:gap-1">
+              ${cells}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const hexRefBar = lvl.hexMode
+        ? `<div class="bg-slate-800/90 border border-amber-400/40 rounded-xl p-2 mb-3 text-[11px] font-mono text-amber-200 flex flex-wrap justify-center gap-x-3 gap-y-1">
+            <span><strong>0</strong>=0000</span>
+            <span><strong>2</strong>=0010</span>
+            <span><strong>3</strong>=0011</span>
+            <span><strong>5</strong>=0101</span>
+            <span><strong>8</strong>=1000</span>
+            <span><strong>A</strong>=1010</span>
+            <span><strong>C</strong>=1100</span>
+            <span><strong>F</strong>=1111</span>
+          </div>`
+        : "";
+
+      const sequencerRowsHTML = lvl.tracks.map((tr, tIdx) => {
+        const cStyle = COLOR_STYLES[tr.color];
+        const isSelected = djState.selectedTrack === tIdx;
+
+        const pads = djState.userGrid[tIdx].map((val, bIdx) => {
+          const isPlayhead = djState.isPlaying && djState.playMode === "USER" && djState.currentBeat === bIdx;
+          const barDivider = bIdx === 8 ? "ml-1.5" : "";
+          return `
+            <button type="button" tabindex="-1" onclick="togglePad(${tIdx}, ${bIdx}, event)"
+              class="h-10 md:h-11 rounded-lg border-2 font-mono font-black text-xs md:text-sm flex items-center justify-center transition active:scale-90 ${barDivider} ${
+                val === 1
+                  ? `${cStyle.active} shadow-md`
+                  : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-400"
+              } ${isPlayhead ? "ring-4 ring-white scale-105 z-10" : ""}">
+              ${val}
+            </button>
+          `;
+        }).join("");
+
+        const userHexPreview = lvl.hexMode
+          ? [0, 4, 8, 12].map(s => nibbleToHex(djState.userGrid[tIdx].slice(s, s + 4))).join(" ")
+          : `${djState.userGrid[tIdx].slice(0, 8).join("")} | ${djState.userGrid[tIdx].slice(8, 16).join("")}`;
+
+        return `
+          <div onclick="selectTrack(${tIdx})"
+            class="p-2 rounded-2xl border-2 transition cursor-pointer ${
+              isSelected ? "bg-slate-800/90 border-amber-400" : "bg-slate-900/70 border-slate-800"
+            }">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-base">${tr.icon}</span>
+                <span class="text-xs md:text-sm font-black text-white">${tr.name}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${cStyle.badge}">
+                  ${isSelected ? "● Selected" : "Tap pad"}
+                </span>
+              </div>
+              <span class="text-[11px] font-mono font-bold text-amber-300">
+                ${lvl.hexMode ? `Hex: ${userHexPreview}` : userHexPreview}
+              </span>
+            </div>
+            <div class="grid grid-cols-16 gap-0.5 md:gap-1" style="grid-template-columns: repeat(16, minmax(0, 1fr));">
+              ${pads}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const fbHTML = djState.feedback
+        ? `<div class="mt-3 p-3 rounded-xl text-center font-extrabold text-xs md:text-sm ${djState.feedback.ok ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-rose-100 text-rose-900 border border-rose-300"}">${djState.feedback.text}</div>`
+        : "";
+
+      app.innerHTML = `
+        ${renderTopBar(true)}
+
+        <div class="bg-white rounded-2xl p-3.5 mb-3 shadow-sm border-2 border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-lg md:text-xl font-extrabold text-emerald-800">${lvl.title}</h1>
+            <p class="text-xs md:text-sm text-slate-600 font-medium">${lvl.hint}</p>
+          </div>
+          <span class="bg-amber-100 text-amber-900 font-extrabold px-3 py-1 rounded-xl text-xs md:text-sm">
+            🔁 16-Beat (2-Bar) Loop
+          </span>
+        </div>
+
+        <div class="bg-slate-950 p-3.5 md:p-5 rounded-3xl shadow-xl border-4 border-emerald-500 text-white">
+          <div class="bg-slate-900 rounded-2xl p-3 mb-3 border border-slate-700">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-black uppercase tracking-wider text-amber-300">
+                🎯 ${lvl.hexMode ? "Target Hexadecimal Nibble Blueprint (4 Beats per Hex Digit)" : "Target 16-Beat Binary Blueprint"}
+              </span>
+              <button type="button" tabindex="-1" onclick="togglePlayback('TARGET')"
+                class="text-xs font-black px-3 py-1 rounded-xl border transition ${
+                  djState.isPlaying && djState.playMode === "TARGET"
+                    ? "bg-rose-500 border-rose-300 text-white"
+                    : "bg-amber-400 hover:bg-amber-500 border-amber-300 text-slate-950"
+                }">
+                ${djState.isPlaying && djState.playMode === "TARGET" ? "⏹️ STOP TARGET" : "🎧 HEAR TARGET"}
+              </button>
+            </div>
+            <div class="divide-y divide-slate-800">
+              ${blueprintRowsHTML}
+            </div>
+          </div>
+
+          ${hexRefBar}
+
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <span class="text-[11px] font-black uppercase text-emerald-400">
+              🎛️ Your 16-Beat Sequencer (Bar 1: B1–8 | Bar 2: B9–16)
+            </span>
+            <button type="button" tabindex="-1" onclick="clearUserPads()"
+              class="text-xs font-extrabold text-rose-400 hover:underline">
+              Reset All to 0
+            </button>
+          </div>
+
+          <div class="grid gap-0.5 md:gap-1 px-2 mb-1.5 text-center font-mono text-[9px] md:text-[10px] font-black text-slate-400" style="grid-template-columns: repeat(16, minmax(0, 1fr));">
+            ${Array.from({ length: 16 }).map((_, idx) => `
+              <div class="${idx === 8 ? "ml-1.5" : ""} ${djState.isPlaying && djState.playMode === "USER" && djState.currentBeat === idx ? "text-amber-300 scale-110" : ""}">
+                ${idx + 1}
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="space-y-2">
+            ${sequencerRowsHTML}
+          </div>
+
+          ${fbHTML}
+
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <button type="button" tabindex="-1" onclick="togglePlayback('USER')"
+              class="font-black text-base md:text-lg py-3.5 rounded-2xl shadow border-b-4 transition active:scale-95 ${
+                djState.isPlaying && djState.playMode === "USER"
+                  ? "bg-rose-500 hover:bg-rose-600 border-rose-700 text-white"
+                  : "bg-emerald-500 hover:bg-emerald-600 border-emerald-700 text-slate-950"
+              }">
+              ${djState.isPlaying && djState.playMode === "USER" ? "⏹️ STOP MY BEAT" : "▶️ PLAY MY BEAT"}
+            </button>
+            <button type="button" tabindex="-1" onclick="verifyBeatCode()"
+              class="bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 font-black text-base md:text-lg py-3.5 rounded-2xl shadow border-b-4 border-amber-600 transition">
+              🔓 UNLOCK BEAT!
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== KEYBOARD SUPPORT FOR LAPTOPS & IPAD KEYBOARDS ====================
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+
+      if (djState.showingGuide && session && !djState.gameOver && !djState.done) {
+        if (e.code === "Space" || e.key === "Enter") {
+          e.preventDefault();
+          beginFromGuide();
+        }
+        return;
+      }
+
+      if (!session || djState.gameOver || djState.done) return;
+
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        selectTrack((djState.selectedTrack - 1 + lvl.tracks.length) % lvl.tracks.length);
+      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        selectTrack((djState.selectedTrack + 1) % lvl.tracks.length);
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayback("USER");
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        verifyBeatCode();
+      }
+    });
+
+    function renderApp() {
+      if (!session) {
+        renderLoginScreen();
+      } else if (djState.gameOver || djState.done) {
+        renderRhythmStudio();
+      } else if (djState.showingGuide) {
+        renderVisualGuide();
+      } else {
+        initRhythmLevel(djState.levelIdx);
+      }
+    }
+
+    renderApp();
+  </script>
+</body>
+</html>
