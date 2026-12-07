@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>6th Grade: Rhythm Hacker Pro — 16-Beat & Hex DJ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+    html, body {
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+    input {
+      user-select: text;
+    }
+  </style>
+</head>
+<body class="bg-emerald-50 min-h-screen font-sans text-slate-800">
+
+  <div id="app" class="max-w-5xl mx-auto p-3 md:p-6"></div>
+
+  <script>
+    // ==================== GOOGLE FORM CONNECTION (2 COLUMNS) ====================
+    const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeV9UY8q7MGy4hrPrz8S4guh5sr3gMSBWGj2oFe1a24Z3nEXA/formResponse";
+    const ENTRY_GRADE = "entry.698645312";
+    const ENTRY_STARS = "entry.463989325";
+
+    const REQUIRED_GRADE = 6;
+    const ACTIVITY_SLUG = "6-rhythm-hacker-pro";
+    const STATION_TITLE = "Rhythm Hacker Pro: 16-Beat & Hex DJ";
+    const CLASS_DIRECTORY = {
+      "6a6a": { classCode: "6a6a", className: "6th Grade A", formLabel: "6A", grade: 6 },
+      "6b6b": { classCode: "6b6b", className: "6th Grade B", formLabel: "6B", grade: 6 }
+    };
+    const ALLOWED_CODES = Object.keys(CLASS_DIRECTORY);
+
+    // ==================== IPAD / DESKTOP WEB AUDIO SYNTH & DRUM ENGINE ====================
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+      } catch (e) {}
+    }
+
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("touchstart", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio, { passive: true });
+
+    function playInstrument(instId, stepIdx = 0) {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (instId === "KICK") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+          gain.gain.setValueAtTime(0.42, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else if (instId === "SNARE") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.11);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+
+          const snap = audioCtx.createOscillator();
+          const sGain = audioCtx.createGain();
+          snap.type = "square";
+          snap.frequency.setValueAtTime(720, now);
+          sGain.gain.setValueAtTime(0.14, now);
+          sGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          snap.connect(sGain);
+          sGain.connect(audioCtx.destination);
+          snap.start(now);
+          snap.stop(now + 0.08);
+        } else if (instId === "HIHAT") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(1450, now);
+          osc.frequency.exponentialRampToValueAtTime(2200, now + 0.045);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.055);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (instId === "BASS") {
+          const notes = [130.81, 130.81, 155.56, 174.61, 196.0, 174.61, 155.56, 130.81];
+          const freq = notes[stepIdx % notes.length];
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+      } catch (e) {}
+    }
+
+    function playTone(type) {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === "tap") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === "bonk") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(175, now);
+          osc.frequency.linearRampToValueAtTime(85, now + 0.3);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === "star") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.28, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.22);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.22);
+          });
+        } else if (type === "gameover") {
+          [330, 293.66, 261.63, 196].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "sawtooth";
+            o.frequency.setValueAtTime(freq, now + idx * 0.14);
+            g.gain.setValueAtTime(0.22, now + idx * 0.14);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.14 + 0.25);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.14);
+            o.stop(now + idx * 0.14 + 0.25);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // ==================== SILENT GOOGLE FORM SUBMISSION (2 COLUMNS) ====================
+    let formSubmitted = false;
+
+    function submitResultToGoogleForm() {
+      if (formSubmitted || !session) return;
+
+      formSubmitted = true;
+      const classLabel = session.formLabel || (CLASS_DIRECTORY[session.classCode] && CLASS_DIRECTORY[session.classCode].formLabel) || "6A";
+      const formData = new URLSearchParams();
+      formData.append(ENTRY_GRADE, classLabel);
+      formData.append(ENTRY_STARS, String(djState.starsEarned));
+
+      fetch(GOOGLE_FORM_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData.toString()
+      }).catch(err => console.error("Form sync error:", err));
+    }
+
+    // ==================== PER-STUDENT RUN & SESSION STATE (6A, 6B) ====================
+    function generateRunToken() {
+      return Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+    }
+
+    let session = null;
+    try {
+      const saved = localStorage.getItem("csweek_g6_session");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Number(parsed.grade) === REQUIRED_GRADE && ALLOWED_CODES.includes(parsed.classCode)) {
+          const dirEntry = CLASS_DIRECTORY[parsed.classCode];
+          session = {
+            ...dirEntry,
+            sessionToken: parsed.sessionToken || generateRunToken()
+          };
+          localStorage.setItem("csweek_g6_session", JSON.stringify(session));
+        } else {
+          localStorage.removeItem("csweek_g6_session");
+        }
+      }
+    } catch (e) {}
+
+    function attemptStorageKey(code) {
+      return `csweek_${ACTIVITY_SLUG}_attempt_${String(code || "").toLowerCase()}`;
+    }
+
+    function loadClassAttempt(code) {
+      try {
+        return JSON.parse(localStorage.getItem(attemptStorageKey(code)) || "null");
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function persistAttempt() {
+      if (!session || !session.classCode) return;
+      try {
+        localStorage.setItem(attemptStorageKey(session.classCode), JSON.stringify({
+          sessionToken: session.sessionToken,
+          lives: djState.lives,
+          starsEarned: djState.starsEarned,
+          levelIdx: djState.levelIdx,
+          gameOver: djState.gameOver,
+          done: djState.done
+        }));
+      } catch (e) {}
+    }
+
+    function recordLevelStar(levelNum) {
+      if (levelNum > djState.starsEarned) {
+        djState.starsEarned = levelNum;
+        persistAttempt();
+      }
+    }
+
+    let loopTimerId = null;
+    let playbackToken = 0;
+
+    function stopSequencer() {
+      playbackToken++;
+      if (loopTimerId !== null) {
+        clearInterval(loopTimerId);
+        loopTimerId = null;
+      }
+      djState.isPlaying = false;
+      djState.playMode = "NONE";
+      djState.currentBeat = -1;
+    }
+
+    function switchClass() {
+      if (!formSubmitted && djState.starsEarned > 0) {
+        submitResultToGoogleForm();
+      }
+      persistAttempt();
+      stopSequencer();
+      try {
+        localStorage.removeItem("csweek_g6_session");
+      } catch (e) {}
+      session = null;
+      formSubmitted = false;
+      renderApp();
+    }
+
+    // ==================== 3 PROGRESSIVE 16-BEAT (2-BAR) BINARY & HEX LEVELS ====================
+    const RHYTHM_LEVELS = [
+      {
+        title: "Level 1 (Medium): 16-Beat Two-Bar Groove",
+        hint: "Program all 16 beats (Bar 1: B1–B8, Bar 2: B9–B16) for Kick, Snare & Hi-Hat!",
+        bpmMs: 210,
+        hexMode: false,
+        tracks: [
+          {
+            id: "KICK",
+            name: "Kick",
+            icon: "🥁",
+            color: "emerald",
+            target:  [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+            initial: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          },
+          {
+            id: "SNARE",
+            name: "Snare",
+            icon: "⚡",
+            color: "amber",
+            target:  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+            initial: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          },
+          {
+            id: "HIHAT",
+            name: "Hi-Hat",
+            icon: "🔔",
+            color: "purple",
+            target:  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+            initial: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        ]
+      },
+      {
+        title: "Level 2 (Medium-Hard): 4-Track Glitch Debugger",
+        hint: "Debug the corrupted 16-beat pads across all 4 tracks—turn rogue 1s back to 0!",
+        bpmMs: 195,
+        hexMode: false,
+        tracks: [
+          {
+            id: "KICK",
+            name: "Kick",
+            icon: "🥁",
+            color: "emerald",
+            target:  [1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0],
+            initial: [1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0]
+          },
+          {
+            id: "SNARE",
+            name: "Snare",
+            icon: "⚡",
+            color: "amber",
+            target:  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
+            initial: [0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0]
+          },
+          {
+            id: "HIHAT",
+            name: "Hi-Hat",
+            icon: "🔔",
+            color: "purple",
+            target:  [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0],
+            initial: [1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1]
+          },
+          {
+            id: "BASS",
+            name: "Bass",
+            icon: "🎸",
+            color: "sky",
+            target:  [1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1],
+            initial: [0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1]
+          }
+        ]
+      },
+      {
+        title: "Level 3 (Boss Synth): Hexadecimal Beat Decoder",
+        hint: "Decode each 4-beat Hex Nibble (e.g., A = 1010, C = 1100, 5 = 0101, F = 1111) into 16 binary beats!",
+        bpmMs: 185,
+        hexMode: true,
+        tracks: [
+          {
+            id: "KICK",
+            name: "Kick",
+            icon: "🥁",
+            color: "emerald",
+            target:  [1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0],
+            initial: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          },
+          {
+            id: "SNARE",
+            name: "Snare",
+            icon: "⚡",
+            color: "amber",
+            target:  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+            initial: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          },
+          {
+            id: "BASS",
+            name: "Bass",
+            icon: "🎸",
+            color: "sky",
+            target:  [1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+            initial: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        ]
+      }
+    ];
+
+    function nibbleToHex(bits4) {
+      const val = bits4[0] * 8 + bits4[1] * 4 + bits4[2] * 2 + bits4[3];
+      return val.toString(16).toUpperCase();
+    }
+
+    const initialAttempt = session ? loadClassAttempt(session.classCode) : null;
+    if (session && initialAttempt && initialAttempt.sessionToken) {
+      session.sessionToken = initialAttempt.sessionToken;
+      try {
+        localStorage.setItem("csweek_g6_session", JSON.stringify(session));
+      } catch (e) {}
+    }
+
+    let djState = {
+      levelIdx: initialAttempt ? initialAttempt.levelIdx : 0,
+      lives: initialAttempt ? initialAttempt.lives : 3,
+      starsEarned: initialAttempt ? initialAttempt.starsEarned : 0,
+      selectedTrack: 0,
+      userGrid: [],
+      isPlaying: false,
+      playMode: "NONE",
+      currentBeat: -1,
+      showingGuide: !initialAttempt,
+      feedback: null,
+      done: initialAttempt ? initialAttempt.done : false,
+      gameOver: initialAttempt ? initialAttempt.gameOver : false
+    };
+
+    function initRhythmLevel(idx) {
+      stopSequencer();
+      const lvl = RHYTHM_LEVELS[idx];
+      djState.levelIdx = idx;
+      djState.selectedTrack = 0;
+      djState.userGrid = lvl.tracks.map(t => [...t.initial]);
+      djState.feedback = null;
+      persistAttempt();
+      renderRhythmStudio();
+    }
+
+    function beginFromGuide() {
+      playTone("tap");
+      djState.showingGuide = false;
+      initRhythmLevel(djState.levelIdx);
+    }
+
+    function openGuideModal() {
+      stopSequencer();
+      djState.showingGuide = true;
+      renderVisualGuide();
+    }
+
+    function selectTrack(trackIdx) {
+      if (djState.gameOver || djState.done) return;
+      stopSequencer();
+      djState.selectedTrack = trackIdx;
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+      if (lvl.tracks[trackIdx]) {
+        playInstrument(lvl.tracks[trackIdx].id, 0);
+      }
+      renderRhythmStudio();
+    }
+
+    function togglePad(trackIdx, beatIdx, e) {
+      if (e) e.stopPropagation();
+      if (djState.gameOver || djState.done) return;
+
+      stopSequencer();
+
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+      djState.selectedTrack = trackIdx;
+
+      const nextVal = djState.userGrid[trackIdx][beatIdx] === 1 ? 0 : 1;
+      djState.userGrid[trackIdx][beatIdx] = nextVal;
+      djState.feedback = null;
+
+      if (nextVal === 1) {
+        playInstrument(lvl.tracks[trackIdx].id, beatIdx);
+      } else {
+        playTone("tap");
+      }
+
+      renderRhythmStudio();
+    }
+
+    function clearUserPads() {
+      if (djState.gameOver || djState.done) return;
+      stopSequencer();
+      playTone("tap");
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+      djState.userGrid = lvl.tracks.map(() => new Array(16).fill(0));
+      djState.feedback = null;
+      renderRhythmStudio();
+    }
+
+    function togglePlayback(mode) {
+      if (djState.gameOver || djState.done) return;
+
+      const wasSameMode = djState.isPlaying && djState.playMode === mode;
+      stopSequencer();
+
+      if (wasSameMode) {
+        renderRhythmStudio();
+        return;
+      }
+
+      const myToken = playbackToken;
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+      djState.isPlaying = true;
+      djState.playMode = mode;
+      djState.currentBeat = 0;
+
+      const snapshotGrid = mode === "TARGET"
+        ? lvl.tracks.map(t => [...t.target])
+        : djState.userGrid.map(row => [...row]);
+
+      const triggerBeatAudio = (stepIdx) => {
+        if (!djState.isPlaying || playbackToken !== myToken) return;
+        lvl.tracks.forEach((tr, tIdx) => {
+          if (snapshotGrid[tIdx][stepIdx] === 1) {
+            playInstrument(tr.id, stepIdx);
+          }
+        });
+      };
+
+      triggerBeatAudio(0);
+      renderRhythmStudio();
+
+      loopTimerId = setInterval(() => {
+        if (!djState.isPlaying || playbackToken !== myToken) {
+          clearInterval(loopTimerId);
+          return;
+        }
+
+        const nextBeat = djState.currentBeat + 1;
+
+        if (mode === "TARGET" && nextBeat >= 16) {
+          stopSequencer();
+          renderRhythmStudio();
+          return;
+        }
+
+        djState.currentBeat = nextBeat % 16;
+        triggerBeatAudio(djState.currentBeat);
+        renderRhythmStudio();
+      }, lvl.bpmMs);
+    }
+
+    function verifyBeatCode() {
+      if (djState.gameOver || djState.done) return;
+      stopSequencer();
+
+      const lvl = RHYTHM_LEVELS[djState.levelIdx];
+      let mismatchCount = 0;
+
+      for (let t = 0; 
